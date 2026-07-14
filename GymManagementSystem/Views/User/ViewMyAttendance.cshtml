@@ -1,0 +1,61 @@
+@model GymManagementSystem.Models.UserAttendanceViewModel
+
+@{
+    ViewData["Title"] = "My Attendance";
+}
+
+<h2>My Attendance</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Attendance Summary</h5>
+        <p class="card-text mb-1">
+            Attended @Model.PresentCount out of @Model.TotalCount recorded classes
+        </p>
+        <p class="card-text">
+            Attendance rate: <strong>@Model.AttendancePercentage.ToString("0.#")%</strong>
+        </p>
+    </div>
+</div>
+
+@if (Model.AttendanceRecords.Count == 0)
+{
+    <div class="alert alert-info">No attendance records are available yet.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Class</th>
+                <th>Instructor</th>
+                <th>Status</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var record in Model.AttendanceRecords)
+            {
+                <tr>
+                    <td>@record.AttendanceDate.ToString("MMM d, yyyy")</td>
+                    <td>@record.GymClass.Name</td>
+                    <td>@record.GymClass.Instructor</td>
+                    <td>
+                        @if (record.IsPresent)
+                        {
+                            <span class="badge bg-success">Present</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Absent</span>
+                        }
+                    </td>
+                    <td>@(record.Notes ?? "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-action="Index">Back to Dashboard</a>
