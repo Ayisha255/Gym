@@ -174,6 +174,27 @@ namespace GymManagementSystem.Controllers
                 return View(enrollment);  // Display the user's enrolled membership plan
             }
 
+            [HttpGet]
+            public async Task<IActionResult> ViewMyAttendance()
+            {
+                var userIdValue = HttpContext.Session.GetString("UserId");
+                if (!int.TryParse(userIdValue, out var userId))
+                {
+                    return RedirectToAction("Login", "Account");
+                }
+
+                var records = await _context.Attendances
+                    .Where(a => a.UserId == userId)
+                    .Include(a => a.GymClass)
+                    .OrderByDescending(a => a.AttendanceDate)
+                    .ThenBy(a => a.GymClass.Name)
+                    .ToListAsync();
+
+                return View(new UserAttendanceViewModel
+                {
+                    AttendanceRecords = records
+                });
+            }
 
 
         }

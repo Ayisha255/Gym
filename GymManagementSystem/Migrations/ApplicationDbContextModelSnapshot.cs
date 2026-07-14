@@ -40,7 +40,41 @@ namespace GymManagementSystem.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Admins", (string)null);
+                    b.ToTable("Admins");
+                });
+
+            modelBuilder.Entity("GymManagementSystem.Models.Attendance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AttendanceDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("ClassId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsPresent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClassId");
+
+                    b.HasIndex("UserId", "ClassId", "AttendanceDate")
+                        .IsUnique();
+
+                    b.ToTable("Attendances");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.ClassEnrollment", b =>
@@ -66,7 +100,7 @@ namespace GymManagementSystem.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("ClassEnrollments", (string)null);
+                    b.ToTable("ClassEnrollments");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.GymClass", b =>
@@ -94,7 +128,7 @@ namespace GymManagementSystem.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("GymClasses", (string)null);
+                    b.ToTable("GymClasses");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.MembershipPlan", b =>
@@ -118,7 +152,7 @@ namespace GymManagementSystem.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("MembershipPlans", (string)null);
+                    b.ToTable("MembershipPlans");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.Subscription", b =>
@@ -148,7 +182,7 @@ namespace GymManagementSystem.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Subscriptions", (string)null);
+                    b.ToTable("Subscriptions");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.User", b =>
@@ -181,7 +215,7 @@ namespace GymManagementSystem.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Users", (string)null);
+                    b.ToTable("Users");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.UserMembershipPlan", b =>
@@ -207,7 +241,26 @@ namespace GymManagementSystem.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("UserMembershipPlans", (string)null);
+                    b.ToTable("UserMembershipPlans");
+                });
+
+            modelBuilder.Entity("GymManagementSystem.Models.Attendance", b =>
+                {
+                    b.HasOne("GymManagementSystem.Models.GymClass", "GymClass")
+                        .WithMany()
+                        .HasForeignKey("ClassId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("GymManagementSystem.Models.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("GymClass");
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("GymManagementSystem.Models.ClassEnrollment", b =>

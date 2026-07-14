@@ -1,0 +1,57 @@
+@model IEnumerable<GymManagementSystem.Models.Attendance>
+
+@{
+    ViewData["Title"] = "Attendance History";
+    var gymClass = (GymManagementSystem.Models.GymClass)ViewBag.GymClass;
+}
+
+<h2>Attendance History - @gymClass.Name</h2>
+
+<p>
+    <a asp-action="MarkAttendance"
+       asp-route-classId="@gymClass.Id"
+       class="btn btn-primary">Mark Attendance</a>
+    <a asp-action="ExportAttendanceReport"
+       asp-route-classId="@gymClass.Id"
+       class="btn btn-secondary">Export CSV</a>
+</p>
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">No attendance records have been created.</div>
+}
+else
+{
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>User</th>
+                <th>Status</th>
+                <th>Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var record in Model)
+            {
+                <tr>
+                    <td>@record.AttendanceDate.ToString("MMM d, yyyy")</td>
+                    <td>@record.User.Username</td>
+                    <td>
+                        @if (record.IsPresent)
+                        {
+                            <span class="badge bg-success">Present</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Absent</span>
+                        }
+                    </td>
+                    <td>@(record.Notes ?? "-")</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+<a asp-action="ManageGymClasses">Back to Gym Classes</a>

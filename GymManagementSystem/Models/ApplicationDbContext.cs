@@ -17,6 +17,7 @@ namespace GymManagementSystem.Data
        
         public DbSet<GymClass> GymClasses { get; set; }
         public DbSet<ClassEnrollment> ClassEnrollments { get; set; }
+        public DbSet<Attendance> Attendances { get; set; }
 
         public DbSet<MembershipPlan> MembershipPlans { get; set; }
 
@@ -58,7 +59,25 @@ namespace GymManagementSystem.Data
                 .HasForeignKey(ce => ce.ClassId)
                 .OnDelete(DeleteBehavior.Cascade); // Handle delete behavior if needed
 
-           
+            modelBuilder.Entity<Attendance>()
+                .HasOne(a => a.User)
+                .WithMany()
+                .HasForeignKey(a => a.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attendance>()
+                .HasOne(a => a.GymClass)
+                .WithMany()
+                .HasForeignKey(a => a.ClassId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<Attendance>()
+                .HasIndex(a => new { a.UserId, a.ClassId, a.AttendanceDate })
+                .IsUnique();
+
+            modelBuilder.Entity<Attendance>()
+                .Property(a => a.AttendanceDate)
+                .HasColumnType("date");
         }
     }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace GymManagementSystem.Controllers
@@ -147,6 +148,214 @@ namespace GymManagementSystem.Controllers
         {
             var gymClasses = await _context.GymClasses.ToListAsync();
             return View(gymClasses); // Pass gym classes list to the view
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> MarkAttendance(int classId, DateTime? attendanceDate)
+        {
+            if (!IsAdmin())
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var gymClass = await _context.GymClasses.FindAsync(classId);
+            if (gymClass == null)
+            {
+                return NotFound();
+            }
+
+            var date = (attendanceDate ?? DateTime.Today).Date;
+            var nextDate = date.AddDays(1);
+            var existingAttendances = await _context.Attendances
+                .Where(a => a.ClassId == classId &&
+                            a.AttendanceDate >= date &&
+                            a.AttendanceDate < nextDate)
+                .ToDictionaryAsync(a => a.UserId);
+
+            var enrolledUsers = await _context.Users
+                .Where(user => _context.ClassEnrollments
+                    .Any(ce => ce.ClassId == classId && ce.UserId == user.Id))
+                .OrderBy(user => user.Username)
+                .ToListAsync();
+
+            var model = new AttendanceMarkingViewModel
+            {
+                ClassId = classId,
+                ClassName = gymClass.Name,
+                AttendanceDate = date,
+                Attendees = enrolledUsers.Select(user =>
+                {
+                    existingAttendances.TryGetValue(user.Id, out var attendance);
+                    return new AttendanceEntryViewModel
+                    {
+                        UserId = user.Id,
+                        Username = user.Username,
+                        IsPresent = attendance?.IsPresent ?? false,
+                        Notes = attendance?.Notes
+                    };
+                }).ToList()
+            };
+
+            return View(model);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> MarkAttendance(AttendanceMarkingViewModel model)
+        {
+            if (!IsAdmin())
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var gymClass = await _context.GymClasses.FindAsync(model.ClassId);
+            if (gymClass == null)
+            {
+                return NotFound();
+            }
+
+            var date = model.AttendanceDate.Date;
+            if (!ModelState.IsValid)
+            {
+                model.ClassName = gymClass.Name;
+                model.AttendanceDate = date;
+                return View(model);
+            }
+
+            var submittedAttendees = model.Attendees
+                .GroupBy(a => a.UserId)
+                .Select(group => group.First())
+                .ToList();
+            var attendeeIds = submittedAttendees.Select(a => a.UserId).ToList();
+            var enrolledUserIds = await _context.ClassEnrollments
+                .Where(ce => ce.ClassId == model.ClassId && attendeeIds.Contains(ce.UserId))
+                .Select(ce => ce.UserId)
+                .Distinct()
+                .ToListAsync();
+
+            var nextDate = date.AddDays(1);
+            var existingAttendances = await _context.Attendances
+                .Where(a => a.ClassId == model.ClassId &&
+                            enrolledUserIds.Contains(a.UserId) &&
+                            a.AttendanceDate >= date &&
+                            a.AttendanceDate < nextDate)
+                .ToDictionaryAsync(a => a.UserId);
+
+            foreach (var attendee in submittedAttendees.Where(a => enrolledUserIds.Contains(a.UserId)))
+            {
+                var notes = string.IsNullOrWhiteSpace(attendee.Notes)
+                    ? null
+                    : attendee.Notes.Trim();
+
+                if (existingAttendances.TryGetValue(attendee.UserId, out var attendance))
+                {
+                    attendance.IsPresent = attendee.IsPresent;
+                    attendance.Notes = notes;
+                }
+                else
+                {
+                    _context.Attendances.Add(new Attendance
+                    {
+                        UserId = attendee.UserId,
+                        ClassId = model.ClassId,
+                        AttendanceDate = date,
+                        IsPresent = attendee.IsPresent,
+                        Notes = notes
+                    });
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            TempData["Success"] = $"Attendance saved for {date:MMMM d, yyyy}.";
+
+            return RedirectToAction(nameof(MarkAttendance), new
+            {
+                classId = model.ClassId,
+                attendanceDate = date.ToString("yyyy-MM-dd")
+            });
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ViewAttendanceRecords(int classId)
+        {
+            if (!IsAdmin())
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var gymClass = await _context.GymClasses.FindAsync(classId);
+            if (gymClass == null)
+            {
+                return NotFound();
+            }
+
+            var records = await _context.Attendances
+                .Where(a => a.ClassId == classId)
+                .Include(a => a.User)
+                .OrderByDescending(a => a.AttendanceDate)
+                .ThenBy(a => a.User.Username)
+                .ToListAsync();
+
+            ViewBag.GymClass = gymClass;
+            return View(records);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> ExportAttendanceReport(int classId)
+        {
+            if (!IsAdmin())
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
+            var gymClass = await _context.GymClasses.FindAsync(classId);
+            if (gymClass == null)
+            {
+                return NotFound();
+            }
+
+            var records = await _context.Attendances
+                .Where(a => a.ClassId == classId)
+                .Include(a => a.User)
+                .OrderByDescending(a => a.AttendanceDate)
+                .ThenBy(a => a.User.Username)
+                .ToListAsync();
+
+            var csv = new StringBuilder();
+            csv.AppendLine("Class,Date,Username,Status,Notes");
+
+            foreach (var record in records)
+            {
+                csv.AppendLine(string.Join(",",
+                    CsvValue(gymClass.Name),
+                    CsvValue(record.AttendanceDate.ToString("yyyy-MM-dd")),
+                    CsvValue(record.User.Username),
+                    CsvValue(record.IsPresent ? "Present" : "Absent"),
+                    CsvValue(record.Notes)));
+            }
+
+            var safeClassName = new string(gymClass.Name
+                .Select(character => char.IsLetterOrDigit(character) ? character : '-')
+                .ToArray())
+                .Trim('-');
+            var fileName = $"{(safeClassName.Length == 0 ? $"class-{classId}" : safeClassName)}-attendance.csv";
+            return File(Encoding.UTF8.GetBytes(csv.ToString()), "text/csv", fileName);
+        }
+
+        private static string CsvValue(string? value)
+        {
+            var safeValue = value ?? string.Empty;
+            if (safeValue.Length > 0 && "=+-@".Contains(safeValue[0]))
+            {
+                safeValue = $"'{safeValue}";
+            }
+
+            return $"\"{safeValue.Replace("\"", "\"\"")}\"";
+        }
+
+        private bool IsAdmin()
+        {
+            return HttpContext.Session.GetString("Role") == "Admin";
         }
 
 
@@ -293,4 +502,3 @@ namespace GymManagementSystem.Controllers
 
     }
 }
-

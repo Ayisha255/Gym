@@ -30,6 +30,8 @@
                 <td>
                     <a href="@Url.Action("EditGymClass", "Admin", new { id = gymClass.Id })" class="btn btn-secondary">Edit</a>
                     <a href="@Url.Action("DeleteGymClass", "Admin", new { id = gymClass.Id })" class="btn btn-danger">Delete</a>
+                    <a href="@Url.Action("MarkAttendance", "Admin", new { classId = gymClass.Id })" class="btn btn-primary">Mark Attendance</a>
+                    <a href="@Url.Action("ViewAttendanceRecords", "Admin", new { classId = gymClass.Id })" class="btn btn-info">Attendance History</a>
                 </td>
             </tr>
         }
