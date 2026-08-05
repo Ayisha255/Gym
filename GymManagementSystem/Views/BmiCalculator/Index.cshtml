@@ -1,0 +1,37 @@
+@model GymManagementSystem.Models.BmiCalculatorViewModel
+
+@{
+    ViewData["Title"] = "BMI Calculator";
+}
+
+<h2>BMI Calculator</h2>
+
+<form method="post">
+    <div asp-validation-summary="All" class="text-danger"></div>
+
+    <div class="mb-3">
+        <label asp-for="HeightCm" class="form-label"></label>
+        <input asp-for="HeightCm" class="form-control" />
+        <span asp-validation-for="HeightCm" class="text-danger"></span>
+    </div>
+
+    <div class="mb-3">
+        <label asp-for="WeightKg" class="form-label"></label>
+        <input asp-for="WeightKg" class="form-control" />
+        <span asp-validation-for="WeightKg" class="text-danger"></span>
+    </div>
+
+    <button type="submit" class="btn btn-primary">Calculate BMI</button>
+</form>
+
+@if (Model.Bmi.HasValue)
+{
+    <div class="alert alert-info mt-3">
+        <p>Your BMI is <strong>@Model.Bmi.Value.ToString("0.0")</strong></p>
+        <p>Category: <strong>@Model.Category</strong></p>
+    </div>
+}
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
