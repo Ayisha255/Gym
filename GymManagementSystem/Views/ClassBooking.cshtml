@@ -1,0 +1,18 @@
+@model GymManagementSystem.Models.ClassBookingViewModel
+
+@{
+    ViewData["Title"] = "Book Class";
+}
+
+<h2>Confirm Class Booking</h2>
+
+<div>
+    <p><strong>Class Name:</strong> @Model.ClassName</p>
+    <p><strong>Instructor:</strong> @Model.Instructor</p>
+    <p><strong>Time:</strong> @Model.Time</p>
+    <form asp-action="ConfirmBooking" method="post">
+        <input type="hidden" name="classId" value="@Model.ClassId" />
+        <button type="submit" class="btn btn-primary">Confirm Booking</button>
+    </form>
+    <a href="@Url.Action("ViewGymClasses", "User")" class="btn btn-secondary">Cancel</a>
+</div>
